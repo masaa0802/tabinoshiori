@@ -7,6 +7,29 @@
 @theme {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /*
+   * ブログ（たびのまえに）の配色。「旅のノート」をテーマに、生成りの紙・墨・朱でまとめる。
+   * 文字色は紙色の上でコントラスト比 4.5:1 以上になる濃さにしてある。薄くしないこと。
+   */
+  --color-paper: #f4efe6;
+  --color-paper-card: #fffdf8;
+  --color-paper-deep: #ebe3d4;
+  --color-ink: #2a2622;
+  --color-ink-soft: #4f463d;
+  --color-ink-muted: #6b6053;
+  --color-shu: #b4472a;
+  --color-shu-dark: #8f3720;
+  --color-ai: #2f5d62;
+  --color-rule: #d9cfbe;
+  --color-memo: #fbf3d9;
+}
+
+/* ブログのフォント。src/app/blog/layout.tsx の next/font が変数を定義する */
+@theme inline {
+  --font-mincho: var(--font-blog-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-gothic: var(--font-blog-gothic), "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-hand: var(--font-blog-hand), var(--font-blog-gothic), sans-serif;
 }
 
 :root {
@@ -198,4 +221,310 @@
 .animate-orbit {
   animation: orbit 2s linear infinite;
   transform-origin: center center;
+}
+
+/*
+ * 記事本文の「筆者：」吹き出し（src/lib/microcms/authorComment.ts が出力する）。
+ * HtmlBody の [&_p] [&_img] の指定より優先させるため、レイヤーに入れずに書いている。
+ */
+.author-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin: 1.75rem 0;
+}
+.author-comment .author-comment__avatar {
+  flex-shrink: 0;
+  width: 3.5rem;
+  margin: 0;
+  text-align: center;
+}
+.author-comment .author-comment__avatar img {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0;
+  border-radius: 9999px;
+  border: 2px solid #d9cfbe;
+  object-fit: cover;
+}
+.author-comment .author-comment__avatar figcaption {
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  color: #6b6053;
+}
+.author-comment .author-comment__bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid #e8d9a8;
+  border-radius: 0.25rem 1rem 1rem 1rem;
+  background: #fbf3d9;
+}
+/* しっぽ。枠線の色と塗りの色を2枚重ねて作る */
+.author-comment .author-comment__bubble::before,
+.author-comment .author-comment__bubble::after {
+  content: "";
+  position: absolute;
+  top: 1.125rem;
+  border-style: solid;
+  border-color: transparent;
+}
+.author-comment .author-comment__bubble::before {
+  left: -9px;
+  border-width: 8px 9px 8px 0;
+  border-right-color: #e8d9a8;
+}
+.author-comment .author-comment__bubble::after {
+  left: -7px;
+  border-width: 7px 8px 7px 0;
+  border-top-width: 7px;
+  margin-top: 1px;
+  border-right-color: #fbf3d9;
+}
+.author-comment .author-comment__bubble p {
+  margin: 0;
+  /* 筆者のひとことは手書き風の文字にする（ブログのレイアウトで読み込むフォント） */
+  font-family: var(--font-blog-hand), var(--font-blog-gothic), sans-serif;
+  font-size: 1rem;
+  line-height: 1.85;
+  color: #2a2622;
+}
+
+/*
+ * 記事本文の写真（src/lib/microcms/photoGallery.ts が出力する）。
+ * HtmlBody の [&_img] の指定より優先させるため、レイヤーに入れずに書いている。
+ *
+ * .article-photo … 1枚だけの写真。縦長の写真が画面を埋めないよう高さに上限をつける
+ * .photo-gallery … 2枚以上つづく写真。横にスワイプして見る。高さをそろえ、
+ *                  次の写真が少しのぞくようにして「横に続きがある」ことを伝える
+ */
+.article-photo {
+  margin: 2rem 0;
+  text-align: center;
+}
+.article-photo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(60vh, 32rem);
+  margin: 0 auto;
+  border-radius: 0.125rem;
+  /* 写真の白い縁。ノートに貼った写真のように見せる */
+  border: 6px solid #fffdf8;
+  box-shadow: 0 1px 0 #d9cfbe, 0 10px 24px rgba(60, 40, 20, 0.1);
+}
+.article-photo figcaption,
+.photo-gallery figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #6b6053;
+}
+
+.photo-gallery {
+  --photo-gallery-height: clamp(13rem, 62vw, 22rem);
+  margin: 2rem 0;
+}
+.photo-gallery .photo-gallery__track {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #c9bca5 transparent;
+  padding-bottom: 0.5rem;
+}
+.photo-gallery .photo-gallery__track:focus-visible {
+  outline: 2px solid #b4472a;
+  outline-offset: 4px;
+  border-radius: 0.75rem;
+}
+.photo-gallery .photo-gallery__item {
+  flex: 0 0 auto;
+  /* 次の写真が少しのぞく幅 */
+  max-width: 85%;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.photo-gallery .photo-gallery__item a {
+  display: block;
+}
+.photo-gallery .photo-gallery__item img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: var(--photo-gallery-height);
+  margin: 0;
+  border-radius: 0.125rem;
+  object-fit: cover;
+  background: #ebe3d4;
+}
+/* 説明文が写真の幅を押し広げないようにする */
+.photo-gallery .photo-gallery__item figcaption {
+  width: 0;
+  min-width: 100%;
+}
+.photo-gallery .photo-gallery__hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #6b6053;
+}
+.photo-gallery .photo-gallery__hint::before {
+  content: "← ";
+}
+@media (min-width: 768px) {
+  .photo-gallery {
+    --photo-gallery-height: 20rem;
+  }
+  .photo-gallery .photo-gallery__item {
+    max-width: 75%;
+  }
+  /* パソコンではスクロールバーで続きがわかるので、案内文は出さない */
+  .photo-gallery .photo-gallery__hint {
+    display: none;
+  }
+}
+
+/*
+ * ブログの記事カード（ArticleCard）の写真枠。並び順で傾きを変えて、ノートに貼ったように見せる。
+ * カーソルを載せたときはまっすぐに戻す。
+ */
+.blog-card-grid > :nth-child(3n + 1) .blog-photo-frame {
+  rotate: -1.2deg;
+}
+.blog-card-grid > :nth-child(3n + 2) .blog-photo-frame {
+  rotate: 0.9deg;
+}
+.blog-card-grid > :nth-child(3n) .blog-photo-frame {
+  rotate: -0.5deg;
+}
+.blog-card-grid > :hover .blog-photo-frame {
+  rotate: 0deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .blog-card-grid .blog-photo-frame {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------
+ * 地図から探す（/blog/area）
+ * 背景地図は SVG。くっきりの層とぼかした層で同じクラスを使う。
+ * --------------------------------------------------------------- */
+.area-map-sea {
+  fill: #dfe7e8;
+}
+.area-map-graticule {
+  fill: none;
+  stroke: #c9d5d7;
+  stroke-width: 0.6;
+}
+.area-map-land {
+  fill: #d8ccb6;
+  stroke: var(--color-paper);
+  stroke-width: 0.6;
+}
+.area-map-highlight {
+  fill: #e09a82;
+  stroke: var(--color-shu);
+  stroke-width: 1;
+}
+.area-map-veil {
+  fill: var(--color-paper);
+  opacity: 0.5;
+}
+.area-map-leader {
+  fill: none;
+  stroke: var(--color-shu);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.area-map-dot {
+  fill: var(--color-shu);
+}
+.area-map-sticker {
+  cursor: pointer;
+}
+.area-map-sticker-shadow {
+  fill: rgba(180, 71, 42, 0.25);
+}
+.area-map-sticker-body {
+  fill: var(--color-paper-card);
+  stroke: var(--color-shu);
+  stroke-width: 2;
+  filter: drop-shadow(0 8px 12px rgba(60, 40, 20, 0.16));
+  transition: fill 0.15s;
+}
+.area-map-sticker-name {
+  font-family: var(--font-blog-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 800;
+  fill: var(--color-ink);
+}
+.area-map-sticker-badge {
+  fill: #fff;
+  stroke: var(--color-shu);
+  stroke-width: 1.5;
+}
+.area-map-sticker-count {
+  font-family: var(--font-blog-gothic), "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-weight: 700;
+  fill: var(--color-shu);
+}
+.area-map-sticker:hover .area-map-sticker-body,
+.area-map-sticker:focus-visible .area-map-sticker-body {
+  fill: var(--color-shu);
+}
+.area-map-sticker:hover .area-map-sticker-name,
+.area-map-sticker:focus-visible .area-map-sticker-name {
+  fill: #fff;
+}
+.area-map-sticker:focus-visible {
+  outline: none;
+}
+.area-map-pin-hit {
+  fill: transparent;
+}
+.area-map-pin-circle {
+  fill: var(--color-paper-card);
+  stroke: var(--color-shu);
+  stroke-width: 2.5;
+}
+.area-map-pin-number {
+  font-family: var(--font-blog-gothic), "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-shu);
+}
+.area-map-pin-label {
+  font-family: var(--font-blog-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 15px;
+  font-weight: 800;
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-paper-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.area-map-pin.is-current .area-map-pin-circle {
+  fill: var(--color-shu);
+}
+.area-map-pin.is-current .area-map-pin-number {
+  fill: #fff;
+}
+.area-map-pin.is-muted {
+  opacity: 0.5;
+}
+a:hover > .area-map-pin .area-map-pin-circle,
+a:focus-visible > .area-map-pin .area-map-pin-circle {
+  fill: var(--color-shu);
+}
+a:hover > .area-map-pin .area-map-pin-number,
+a:focus-visible > .area-map-pin .area-map-pin-number {
+  fill: #fff;
 }

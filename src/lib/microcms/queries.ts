@@ -18,8 +18,15 @@
 import "server-only";
 import { cache } from "react";
 import { isMicroCMSConfigured, microcmsClient, MICROCMS_ENDPOINTS } from "./client";
-import { toBlogPost, toCategory, type MicroCMSBlog, type MicroCMSCategory } from "./mappers";
-import type { BlogPost, Category } from "./types";
+import {
+  toAuthor,
+  toBlogPost,
+  toCategory,
+  type MicroCMSAuthor,
+  type MicroCMSBlog,
+  type MicroCMSCategory,
+} from "./mappers";
+import type { Author, BlogPost, Category } from "./types";
 import { findAnxietyTagBySlug } from "./tags";
 import { seedCategories, seedPosts } from "@/data/blogPosts";
 
@@ -66,7 +73,7 @@ function sortByPublishedAtDesc(posts: BlogPost[]): BlogPost[] {
  *
  * `cache()` で包んでいるのは、1ページの描画中に何度呼ばれても microCMS への
  * リクエストを1回に抑えるため。generateMetadata と本体の両方から呼ばれるページや、
- * 内部で本関数を使う getFeaturedPost などを重ねて呼んでも通信は増えない。
+ * 内部で本関数を使う getPickupPosts などを重ねて呼んでも通信は増えない。
  * microCMS はプランごとにAPIリクエスト数の上限があるため、ここは効かせておく。
  */
 export const getAllPosts = cache(async (): Promise<BlogPost[]> => {
@@ -145,6 +152,29 @@ export const getAllCategories = cache(async (): Promise<Category[]> => {
 });
 
 /**
+ * 筆者の一覧（本文の吹き出しで使う）。microCMS の並び順のまま返す。
+ *
+ * authors API はあとから足したもので、まだ作っていない環境もある。
+ * 取得できなくても空を返すだけで、吹き出しは仮アイコンの「筆者」で表示される。
+ */
+export const getAllAuthors = cache(async (): Promise<Author[]> => {
+  if (!isMicroCMSConfigured || !microcmsClient) return [];
+
+  try {
+    const response = await microcmsClient.getList<MicroCMSAuthor>({
+      endpoint: MICROCMS_ENDPOINTS.authors,
+      queries: { limit: FETCH_LIMIT },
+    });
+    return response.contents
+      .map(toAuthor)
+      .filter((author): author is Author => author !== null);
+  } catch (error) {
+    reportFetchFailure(MICROCMS_ENDPOINTS.authors, error);
+    return [];
+  }
+});
+
+/**
  * 公開済みの記事だけを返す。
  *
  * `sitemap.xml` と `feed.xml` は**必ずこちらを使うこと。**
@@ -180,10 +210,15 @@ export async function getPostsByAnxietyTag(slug: string): Promise<BlogPost[]> {
   return posts.filter((post) => post.tags.includes(tag.label));
 }
 
-/** 注目記事。featured が複数あれば最新のもの、無ければ最新記事を返す */
-export async function getFeaturedPost(): Promise<BlogPost | null> {
+/**
+ * ブログトップの「はじめての方へ」の帯に出す記事。featured の記事を新しい順に返す。
+ *
+ * 1本も無ければ空を返し、帯ごと出さない。最新記事で埋めないのは、
+ * すぐ下の新着一覧と同じ記事が並んでしまうため。
+ */
+export async function getPickupPosts(limit = 3): Promise<BlogPost[]> {
   const posts = await getAllPosts();
-  return posts.find((post) => post.featured) ?? posts[0] ?? null;
+  return posts.filter((post) => post.featured).slice(0, limit);
 }
 
 /**

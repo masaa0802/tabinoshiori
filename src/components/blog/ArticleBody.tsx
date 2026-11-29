@@ -6,12 +6,15 @@
 import type {
   ArticleBlock,
   ArticleBody as ArticleBodyType,
+  Author,
 } from "@/lib/microcms/types";
 import HtmlBody from "./HtmlBody";
 import PriceNote from "./PriceNote";
 
 type ArticleBodyProps = {
   body: ArticleBodyType;
+  /** 本文の吹き出しに出せる筆者（HtmlBody に渡す） */
+  authors?: Author[];
   /**
    * 本文の途中に差し込む要素（記事中の広告枠）。
    * 見出し（h2）が3つ以上ある記事だけ、2つ目の見出しの直前に入れる。
@@ -44,16 +47,20 @@ function splitBlocksForMid(
   return [blocks.slice(0, at), blocks.slice(at)];
 }
 
-const ArticleBody: React.FC<ArticleBodyProps> = ({ body, midContent }) => {
+const ArticleBody: React.FC<ArticleBodyProps> = ({
+  body,
+  authors,
+  midContent,
+}) => {
   if (body.format === "html") {
     const parts = midContent ? splitHtmlForMid(body.html) : null;
-    if (!parts) return <HtmlBody html={body.html} />;
+    if (!parts) return <HtmlBody html={body.html} authors={authors} />;
 
     return (
       <>
-        <HtmlBody html={parts[0]} />
+        <HtmlBody html={parts[0]} authors={authors} />
         {midContent}
-        <HtmlBody html={parts[1]} />
+        <HtmlBody html={parts[1]} authors={authors} />
       </>
     );
   }
@@ -72,21 +79,22 @@ const ArticleBody: React.FC<ArticleBodyProps> = ({ body, midContent }) => {
 
 const BlockBody: React.FC<{ blocks: ArticleBlock[] }> = ({ blocks }) => {
   return (
-    <div className="max-w-none text-gray-700">
+    <div className="max-w-none text-[#3a332c]">
       {blocks.map((block, index) => {
         switch (block.type) {
           case "heading":
             return (
               <h2
                 key={index}
-                className="text-2xl font-bold text-gray-900 mt-12 mb-4 pb-2 border-b border-gray-200"
+                id={block.id}
+                className="scroll-mt-24 mt-14 mb-5 border-b-2 border-ink pb-2.5 font-mincho text-[1.5rem] font-extrabold leading-snug text-ink"
               >
                 {block.text}
               </h2>
             );
           case "paragraph":
             return (
-              <p key={index} className="my-5 leading-[1.9]">
+              <p key={index} className="my-5 leading-[2]">
                 {block.text}
               </p>
             );
@@ -104,7 +112,7 @@ const BlockBody: React.FC<{ blocks: ArticleBlock[] }> = ({ blocks }) => {
             return (
               <blockquote
                 key={index}
-                className="my-6 border-l-4 border-emerald-400 bg-emerald-50/60 px-5 py-4 rounded-r-lg text-gray-700"
+                className="my-6 border-y border-rule px-2 py-4 font-mincho text-ink-soft"
               >
                 {block.text}
               </blockquote>

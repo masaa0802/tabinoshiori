@@ -11,9 +11,17 @@ import CtaLink from "@/components/blog/CtaLink";
 import ReadTracker from "@/components/blog/ReadTracker";
 import PriceDisclosure from "@/components/blog/PriceDisclosure";
 import SouvenirGuide from "@/components/blog/SouvenirGuide";
+import TableOfContents from "@/components/blog/TableOfContents";
 import SpotCard from "@/components/blog/SpotCard";
+import SectionHeading from "@/components/blog/SectionHeading";
+import ReaderPoll from "@/components/blog/ReaderPoll";
 import { anxietyTagsOf, freeTagsOf } from "@/lib/microcms/tags";
-import { getAllPosts, getPostBySlug, getRelatedPosts } from "@/lib/microcms/queries";
+import {
+  getAllAuthors,
+  getAllPosts,
+  getPostBySlug,
+  getRelatedPosts,
+} from "@/lib/microcms/queries";
 import {
   estimateReadingMinutes,
   formatDate,
@@ -21,6 +29,8 @@ import {
   toDateAttribute,
 } from "@/lib/microcms/format";
 import { articleJsonLd, breadcrumbJsonLd, jsonLdScript } from "@/lib/microcms/jsonLd";
+import { buildToc } from "@/lib/microcms/toc";
+import { extractPoll } from "@/lib/microcms/poll";
 import { BLOG_NAME } from "@/lib/site";
 
 // セグメント設定はリテラルで書くこと。定数を import して代入するとビルドが落ちる
@@ -121,12 +131,18 @@ export default async function BlogArticlePage({
     notFound();
   }
 
-  const related = await getRelatedPosts(post);
+  const [related, authors] = await Promise.all([getRelatedPosts(post), getAllAuthors()]);
   const readingMinutes = estimateReadingMinutes(post.body);
   const anxietyTags = anxietyTagsOf(post.tags);
   const freeTags = freeTagsOf(post.tags);
   // 下書きのプレビューには広告を出さない。運営の閲覧で表示回数が水増しされるため
   const showAds = !draftKey;
+  // 見出しに id を付けた本文と、目次の項目を同時に作る
+  const toc = buildToc(post.body);
+  // 本文の「アンケート：」を取り出して、本文の直後にアンケートとして出す
+  const extracted = toc.body.format === "html" ? extractPoll(toc.body.html) : null;
+  const body = extracted ? { format: "html" as const, html: extracted.html } : toc.body;
+  const poll = extracted?.poll ?? null;
 
   const breadcrumbs = [
     { name: BLOG_NAME, path: "/blog" },
@@ -147,10 +163,10 @@ export default async function BlogArticlePage({
 
       <article className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         {/* パンくずリスト */}
-        <nav aria-label="パンくずリスト" className="mb-6 text-xs text-gray-500">
+        <nav aria-label="パンくずリスト" className="mb-6 text-xs text-ink-muted">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
-              <Link href="/blog" className="hover:text-gray-900">
+              <Link href="/blog" className="hover:text-shu">
                 {BLOG_NAME}
               </Link>
             </li>
@@ -158,7 +174,7 @@ export default async function BlogArticlePage({
             <li>
               <Link
                 href={`/blog/category/${post.category.slug}`}
-                className="hover:text-gray-900"
+                className="hover:text-shu"
               >
                 {post.category.name}
               </Link>
@@ -167,11 +183,11 @@ export default async function BlogArticlePage({
         </nav>
 
         <header>
-          <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+          <span className="inline-flex -rotate-2 items-center border-[1.5px] border-shu px-2.5 py-0.5 text-xs font-bold text-shu">
             {post.category.name}
           </span>
 
-          <h1 className="mt-4 text-2xl font-bold leading-snug text-gray-900 sm:text-4xl">
+          <h1 className="mt-4 font-mincho text-[1.75rem] font-extrabold leading-[1.45] text-ink sm:text-[2.5rem]">
             {post.title}
           </h1>
 
@@ -181,7 +197,7 @@ export default async function BlogArticlePage({
                 <Link
                   key={tag.slug}
                   href={`/blog/tag/${tag.slug}`}
-                  className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+                  className="rounded border border-rule bg-paper-card px-3 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-shu hover:text-shu"
                 >
                   {tag.label}
                 </Link>
@@ -189,7 +205,7 @@ export default async function BlogArticlePage({
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-gray-400">
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
             <time dateTime={toDateAttribute(post.publishedAt)}>
               {formatDate(post.publishedAt)}公開
             </time>
@@ -214,11 +230,12 @@ export default async function BlogArticlePage({
         )}
 
         {/* 画像が未設定でも枠は出す。消すとタイトルの直後に本文が始まって間が抜ける */}
-        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-2xl bg-gray-100">
+        <div className="relative mt-10 aspect-[16/9] overflow-hidden bg-paper-deep outline outline-8 outline-paper-card shadow-[0_0_0_9px_var(--color-rule),0_18px_36px_rgba(60,40,20,0.12)] sm:outline-[10px]">
           {post.coverImage ? (
             <Image
               src={optimizedImageUrl(post.coverImage.url, 1200)}
-              alt=""
+              // 画像検索からの流入のため、空にせず記事タイトルを入れる
+              alt={post.title}
               fill
               priority
               sizes="(max-width: 768px) 100vw, 768px"
@@ -234,9 +251,13 @@ export default async function BlogArticlePage({
         </div>
 
         {post.excerpt && (
-          <p className="mt-8 rounded-xl bg-gray-50 p-5 text-sm leading-relaxed text-gray-600">
-            {post.excerpt}
-          </p>
+          <div className="relative mt-10 bg-memo px-5 pb-5 pt-6 shadow-[0_1px_0_var(--color-rule)]">
+            <span
+              aria-hidden="true"
+              className="absolute -top-2.5 left-6 h-5 w-20 -rotate-3 bg-[rgba(194,170,120,0.55)]"
+            />
+            <p className="text-sm leading-[1.9] text-ink-soft">{post.excerpt}</p>
+          </div>
         )}
 
         {/* 料金を含む記事の注釈。調査時点が古いと警告色に変わる */}
@@ -245,9 +266,12 @@ export default async function BlogArticlePage({
           sources={post.priceSources}
         />
 
+        <TableOfContents items={toc.items} />
+
         <div className="mt-4">
           <ArticleBody
-            body={post.body}
+            body={body}
+            authors={authors}
             midContent={
               showAds && AD_SLOT_ARTICLE_MID && (
                 <AdSlot
@@ -260,15 +284,16 @@ export default async function BlogArticlePage({
           />
         </div>
 
+        {/* 記事末の読者アンケート。本文の締めの直後に置き、本文と続けて読めるようにする */}
+        {poll && <ReaderPoll slug={post.slug} poll={poll} draftKey={draftKey} />}
+
         {/* お土産ガイド。本文を導入にして、その直後に一覧を置く */}
         <SouvenirGuide souvenirs={post.souvenirs} />
 
         {/* 記事内で紹介したスポット */}
         {post.spots.length > 0 && (
           <section className="mt-14">
-            <h2 className="mb-4 text-lg font-bold text-gray-900">
-              この記事で紹介したスポット
-            </h2>
+            <SectionHeading>この記事で紹介したスポット</SectionHeading>
             <div className="space-y-3">
               {post.spots.map((spot) => (
                 <SpotCard key={spot.id} spot={spot} />
@@ -284,7 +309,7 @@ export default async function BlogArticlePage({
               <Link
                 key={tag.slug}
                 href={`/blog/tag/${tag.slug}`}
-                className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+                className="rounded border border-rule bg-paper-card px-3 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-shu hover:text-shu"
               >
                 #{tag.label}
               </Link>
@@ -292,7 +317,7 @@ export default async function BlogArticlePage({
             {freeTags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
+                className="rounded bg-paper-deep px-3 py-1 text-xs text-ink-soft"
               >
                 #{tag}
               </span>
@@ -309,11 +334,16 @@ export default async function BlogArticlePage({
         />
 
         {/* 読了後のCTA。製品を知らない読者にも通じる言い回しにすること */}
-        <section className="mt-14 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-6 sm:p-8">
-          <h2 className="text-xl font-bold leading-snug text-gray-900">
+        <section className="relative mt-14 rounded-md border border-rule bg-paper-card p-6 shadow-[0_1px_0_var(--color-rule)] sm:p-8">
+          <span
+            aria-hidden="true"
+            className="absolute -top-2.5 left-8 h-5 w-20 -rotate-3 bg-[rgba(194,170,120,0.55)]"
+          />
+          <p className="font-hand text-[15px] text-shu">読み終わったら</p>
+          <h2 className="mt-1 font-mincho text-xl font-extrabold leading-snug text-ink sm:text-2xl">
             この内容をもとに、旅程を組み立てる
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-gray-600">
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft">
             行き先と日程を入れると、訪問先・持ち物・予約情報をひとつのページにまとめられます。
             登録は不要で、URLを送れば同行者もそのまま見られます。
           </p>
@@ -321,7 +351,7 @@ export default async function BlogArticlePage({
             position="article_footer"
             slug={post.slug}
             category={post.category.slug}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-7 py-3 font-bold text-white transition-colors hover:bg-emerald-700"
+            className="mt-6 inline-flex items-center gap-2 rounded bg-shu px-7 py-3 font-bold text-white transition-colors hover:bg-shu-dark"
           >
             無料で旅程を作ってみる
             <svg
@@ -349,10 +379,8 @@ export default async function BlogArticlePage({
         {/* 関連記事 */}
         {related.length > 0 && (
           <section className="mt-16">
-            <h2 className="mb-6 text-sm font-bold tracking-wide text-gray-400">
-              あわせて読みたい
-            </h2>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <SectionHeading>あわせて読みたい</SectionHeading>
+            <div className="blog-card-grid mt-8 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2">
               {related.map((item) => (
                 <ArticleCard key={item.id} post={item} />
               ))}
