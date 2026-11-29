@@ -35,7 +35,10 @@
 
 実装は `src/lib/affiliate.ts` に集約している。
 
-- Trip.com: `https://jp.trip.com/hotels/list?keyword=…&checkin=…&checkout=…&Allianceid=…&SID=…&trip_sub1=<placement>`
+- Trip.com: `https://jp.trip.com/hotels/list?city=<都市ID>&checkin=YYYY-MM-DD&checkout=YYYY-MM-DD&Allianceid=…&SID=…&trip_sub1=<placement>&trip_sub3=…`
+  - 管理画面のサンプルリンク（2026-11-29 受領）に合わせた形式。`trip_sub3` は `NEXT_PUBLIC_TRIPCOM_TRIP_SUB3` が設定されている時だけ付ける
+  - Trip.com の宿一覧は `keyword` などの文字列では絞り込めない（0件になる）ため、都市IDで検索する。都市IDは `affiliate.ts` の `TRIPCOM_CITY_IDS`（しおりの行き先＝都道府県名・国名と、主な都市名）から引く
+  - 都市IDは jp.trip.com で `/hotels/list?city=<ID>` を開き、検索欄に都市名が入って一覧が出ることで確かめる。表に無い行き先は宿のトップページ（`/hotels/`）に送り、そこで検索してもらう
 - バリューコマース（MyLink）: `https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=…&pid=…&vc_url=<遷移先URL>`
 
 各予約サイトの検索URL（遷移先）は、管理画面で発行したサンプルリンクで動作を確かめてから使うこと。

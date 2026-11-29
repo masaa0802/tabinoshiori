@@ -1098,6 +1098,7 @@ export default function TravelPlanner() {
                             checkin: selectedDateStr,
                             checkout: shiftDate(selectedDateStr, 1),
                             tripType: travelPlan.location_type,
+                            destination: travelPlan.destination,
                           }}
                           className="lg:ml-4 ml-3 mr-4 lg:mr-0 flex-1 rounded-lg border border-violet-100 bg-violet-50/50 p-4"
                         />
@@ -1180,6 +1181,7 @@ export default function TravelPlanner() {
         }}
         onDelete={handleDeleteFromDetail}
         tripType={travelPlan.location_type}
+        tripDestination={travelPlan.destination}
       />
 
       {/* 宿を追加した直後の予約導線 */}
@@ -1206,6 +1208,7 @@ export default function TravelPlanner() {
                 checkin: justAddedHotel.date,
                 checkout: justAddedHotel.date ? nextDate(justAddedHotel.date) : undefined,
                 tripType: travelPlan.location_type,
+                destination: travelPlan.destination,
               }}
               className="p-4 pr-10"
             />
