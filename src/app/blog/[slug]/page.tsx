@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
+import AdSlot from "@/components/AdSlot";
 import ArticleBody from "@/components/blog/ArticleBody";
 import ArticleCard from "@/components/blog/ArticleCard";
 import CoverPlaceholder from "@/components/blog/CoverPlaceholder";
@@ -34,6 +35,12 @@ import { BLOG_NAME } from "@/lib/site";
 
 // セグメント設定はリテラルで書くこと。定数を import して代入するとビルドが落ちる
 export const revalidate = 3600;
+
+// 記事ページの広告ユニット。位置ごとに分けておくと AdSense の管理画面で
+// どちらが稼いでいるかを比べられる。未設定の位置には広告を出さない
+// （LP の FAQ 用ユニットでは代用しない。記事への掲載を位置ごとに始められるようにするため）
+const AD_SLOT_ARTICLE_MID = process.env.NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE_MID;
+const AD_SLOT_ARTICLE_BOTTOM = process.env.NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE_BOTTOM;
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -128,6 +135,8 @@ export default async function BlogArticlePage({
   const readingMinutes = estimateReadingMinutes(post.body);
   const anxietyTags = anxietyTagsOf(post.tags);
   const freeTags = freeTagsOf(post.tags);
+  // 下書きのプレビューには広告を出さない。運営の閲覧で表示回数が水増しされるため
+  const showAds = !draftKey;
   // 見出しに id を付けた本文と、目次の項目を同時に作る
   const toc = buildToc(post.body);
   // 本文の「アンケート：」を取り出して、本文の直後にアンケートとして出す
@@ -260,7 +269,19 @@ export default async function BlogArticlePage({
         <TableOfContents items={toc.items} />
 
         <div className="mt-4">
-          <ArticleBody body={body} authors={authors} />
+          <ArticleBody
+            body={body}
+            authors={authors}
+            midContent={
+              showAds && AD_SLOT_ARTICLE_MID && (
+                <AdSlot
+                  key={`${post.slug}-mid`}
+                  slot={AD_SLOT_ARTICLE_MID}
+                  className="my-10"
+                />
+              )
+            }
+          />
         </div>
 
         {/* 記事末の読者アンケート。本文の締めの直後に置き、本文と続けて読めるようにする */}
@@ -345,6 +366,15 @@ export default async function BlogArticlePage({
             </svg>
           </CtaLink>
         </section>
+
+        {/* 記事末尾の広告。読了とCTAの後に置き、旅程作成の導線と競合させない */}
+        {showAds && AD_SLOT_ARTICLE_BOTTOM && (
+          <AdSlot
+            key={`${post.slug}-bottom`}
+            slot={AD_SLOT_ARTICLE_BOTTOM}
+            className="mt-14"
+          />
+        )}
 
         {/* 関連記事 */}
         {related.length > 0 && (
