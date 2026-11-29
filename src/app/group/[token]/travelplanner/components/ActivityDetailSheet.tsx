@@ -12,6 +12,7 @@ import AddDocumentModal from "../information/components/AddDocumentModal";
 import DocumentViewerModal from "../information/components/DocumentViewerModal";
 import { categoryForActivityType } from "../information/documentUtils";
 import { activityEventParams, trackIllustrationEvent, useIllustrationVariant } from "@/lib/illustrationExperiment";
+import HotelBookingLinks from "@/components/HotelBookingLinks";
 
 interface Activity {
   id: number;
@@ -71,6 +72,10 @@ interface ActivityDetailSheetProps {
   onDelete: (activity: Activity) => void;
   /** 「予算で追加・編集」を押した時。予算タブへ移る */
   onOpenBudget?: () => void;
+  /** 国内（domestic）/ 海外（overseas）。宿の予約リンクの出し分けに使う */
+  tripType?: string;
+  /** しおりの行き先。宿の予約リンク（Trip.com の都市）を決めるのに使う */
+  tripDestination?: string;
 }
 
 const TYPE_CONFIG: Record<string, { label: string; color: string }> = {
@@ -151,6 +156,8 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
   onEdit,
   onDelete,
   onOpenBudget,
+  tripType,
+  tripDestination,
 }) => {
   const [visible, setVisible] = useState(false);
   const [placeDetails, setPlaceDetails] = useState<PlaceDetails | null>(null);
@@ -288,6 +295,7 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
   }, [tripActivities, activity]);
 
   if (!isOpen || !activity) return null;
+
 
   const config = TYPE_CONFIG[activity.type] ?? TYPE_CONFIG.area;
 
@@ -497,6 +505,24 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
                 </div>
                 <p className="mt-1.5 text-[11px] text-stone-400">Google の現在の営業時間をもとに判定しています。臨時休業などは反映されません。</p>
               </section>
+            )}
+
+            {/* 宿の予約導線。費用もファイルも未登録＝まだ予約していなさそうな宿にだけ出す */}
+            {activity.type === "hotel" && budgets.length === 0 && linkedDocuments.length === 0 && (
+              <HotelBookingLinks
+                placement="activity_sheet"
+                itineraryId={activity.itinerary_id}
+                activityId={activity.id}
+                title="この宿の空室・料金を見る"
+                tripEndDate={tripEndDate}
+                query={{
+                  keyword: activity.name,
+                  checkin: activity.date,
+                  tripType,
+                  destination: tripDestination,
+                }}
+                className="rounded-xl bg-white px-4 py-3"
+              />
             )}
 
             {/* 費用 */}
