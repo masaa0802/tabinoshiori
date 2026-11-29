@@ -24,6 +24,12 @@ export interface HotelSearchQuery {
   checkout?: string;
   /** 国内旅行か海外旅行か。並び順と出す提携先を変える */
   tripType?: "domestic" | "overseas" | string;
+  /**
+   * しおりの行き先（都道府県名や国名。「東京都, 京都府」のような複数指定でも可）。
+   * Trip.com はキーワード検索のURLが無く都市IDで検索するため、宿名で探す時もこれで都市を決める。
+   * 省略時は keyword で都市を探す。
+   */
+  destination?: string;
 }
 
 export interface AffiliateLink {
@@ -35,6 +41,8 @@ export interface AffiliateLink {
 
 const TRIPCOM_ALLIANCE_ID = process.env.NEXT_PUBLIC_TRIPCOM_ALLIANCE_ID ?? "";
 const TRIPCOM_SID = process.env.NEXT_PUBLIC_TRIPCOM_SID ?? "";
+/** Trip.com のリンク作成ツールが付ける trip_sub3（任意）。管理画面のサンプルリンクと同じ値を入れる */
+const TRIPCOM_TRIP_SUB3 = process.env.NEXT_PUBLIC_TRIPCOM_TRIP_SUB3 ?? "";
 const VC_SID = process.env.NEXT_PUBLIC_VC_SID ?? "";
 
 /**
@@ -72,9 +80,54 @@ const VC_PARTNERS: {
   },
 ];
 
-/** Trip.com の宿検索URL（日本語サイト・円表示）にアフィリエイトIDを付ける */
+/**
+ * Trip.com の宿一覧の都市ID（`/hotels/list?city=<ID>`）。
+ * Trip.com の宿一覧は keyword などの文字列では絞り込めず（0件になる）、都市IDが要る。
+ * キーはしおりの行き先（都道府県名・国名）と、よく使う都市名。値は jp.trip.com で一覧が出ることを確かめたもの。
+ * 載っていない行き先は Trip.com の宿のトップページに送る（そこから検索してもらう）。
+ */
+const TRIPCOM_CITY_IDS: Record<string, number> = {
+  東京都: 228,
+  東京: 228,
+  大阪府: 219,
+  大阪: 219,
+  京都府: 734,
+  京都: 734,
+  北海道: 641,
+  札幌: 641,
+  沖縄県: 92573,
+  那覇: 92573,
+  タイ: 359,
+  バンコク: 359,
+};
+
+/** 行き先（複数可）や宿名から Trip.com の都市IDを探す。見つからなければ undefined */
+export function tripcomCityId(q: HotelSearchQuery): number | undefined {
+  const candidates = [
+    ...(q.destination ?? "").split(/[,、，]/),
+    q.keyword,
+  ].map((s) => s.trim()).filter(Boolean);
+  for (const c of candidates) {
+    if (TRIPCOM_CITY_IDS[c]) return TRIPCOM_CITY_IDS[c];
+  }
+  // 「京都駅前のホテル」のように都市名を含む宿名にも当てる（長い名前から順に）
+  const names = Object.keys(TRIPCOM_CITY_IDS).sort((a, b) => b.length - a.length);
+  for (const c of candidates) {
+    const hit = names.find((n) => c.includes(n));
+    if (hit) return TRIPCOM_CITY_IDS[hit];
+  }
+  return undefined;
+}
+
+/**
+ * Trip.com の宿検索URL（日本語サイト・円表示）にアフィリエイトIDを付ける。
+ * 形式は管理画面のサンプルリンク（`/hotels/list?city=359&...&Allianceid=…&SID=…&trip_sub1=&trip_sub3=…`）に合わせた。
+ * 都市が分からない時は宿のトップページへ送る。
+ */
 function tripcomHotelUrl(q: HotelSearchQuery, placement: AffiliatePlacement): string {
-  const params = new URLSearchParams({ keyword: q.keyword });
+  const cityId = tripcomCityId(q);
+  const params = new URLSearchParams();
+  if (cityId) params.set("city", String(cityId));
   if (q.checkin) params.set("checkin", q.checkin);
   if (q.checkout) params.set("checkout", q.checkout);
   params.set("curr", "JPY");
@@ -83,7 +136,9 @@ function tripcomHotelUrl(q: HotelSearchQuery, placement: AffiliatePlacement): st
   params.set("SID", TRIPCOM_SID);
   // どの導線から来た予約かをレポートで分けるためのサブID
   params.set("trip_sub1", placement);
-  return `https://jp.trip.com/hotels/list?${params}`;
+  if (TRIPCOM_TRIP_SUB3) params.set("trip_sub3", TRIPCOM_TRIP_SUB3);
+  const path = cityId ? "/hotels/list" : "/hotels/";
+  return `https://jp.trip.com${path}?${params}`;
 }
 
 /** バリューコマースの MyLink 形式。遷移先URLを vc_url に入れる */

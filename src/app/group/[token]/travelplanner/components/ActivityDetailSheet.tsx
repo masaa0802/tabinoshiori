@@ -75,6 +75,8 @@ interface ActivityDetailSheetProps {
   onOpenBudget?: () => void;
   /** 国内（domestic）/ 海外（overseas）。宿の予約リンクの出し分けに使う */
   tripType?: string;
+  /** しおりの行き先。宿の予約リンク（Trip.com の都市）を決めるのに使う */
+  tripDestination?: string;
 }
 
 const TYPE_CONFIG: Record<string, { label: string; color: string }> = {
@@ -156,6 +158,7 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
   onDelete,
   onOpenBudget,
   tripType,
+  tripDestination,
 }) => {
   const [visible, setVisible] = useState(false);
   const [placeDetails, setPlaceDetails] = useState<PlaceDetails | null>(null);
@@ -517,6 +520,7 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
                   checkin: activity.date,
                   checkout: activity.date ? nextDate(activity.date) : undefined,
                   tripType,
+                  destination: tripDestination,
                 }}
                 className="rounded-xl bg-white px-4 py-3"
               />
