@@ -164,6 +164,8 @@ export function buildHotelSearchLinks(
 ): AffiliateLink[] {
   const keyword = q.keyword.trim();
   if (!keyword) return [];
+  // 過去の日付では予約できない（Trip.com は今日の日付に置き換えてしまう）ので出さない
+  if (q.checkin && isPastDate(q.checkin)) return [];
   const query = { ...q, keyword };
   const overseas = q.tripType === "overseas";
 
@@ -189,6 +191,19 @@ export function shiftDate(date: string, days: number): string | undefined {
   if (!m) return undefined;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
   return d.toISOString().slice(0, 10);
+}
+
+/** 端末の今日（現地時間）を YYYY-MM-DD で返す */
+export function todayDateString(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** YYYY-MM-DD が今日より前か（今日のチェックインは予約できるので false） */
+export function isPastDate(date: string, now: Date = new Date()): boolean {
+  return date.slice(0, 10) < todayDateString(now);
 }
 
 /** YYYY-MM-DD の翌日 */
