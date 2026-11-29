@@ -13,7 +13,7 @@ import DocumentViewerModal from "../information/components/DocumentViewerModal";
 import { categoryForActivityType } from "../information/documentUtils";
 import { activityEventParams, trackIllustrationEvent, useIllustrationVariant } from "@/lib/illustrationExperiment";
 import HotelBookingLinks from "@/components/HotelBookingLinks";
-import { nextDate } from "@/lib/affiliate";
+import { nightsBetween, stayCheckout } from "@/lib/affiliate";
 
 interface Activity {
   id: number;
@@ -297,6 +297,12 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
 
   if (!isOpen || !activity) return null;
 
+  // 宿の予約リンクの泊数。同じ宿が続く日まで連泊とみなす（次の別の宿か、旅行の最終日まで）
+  const hotelCheckout =
+    activity.type === "hotel" && activity.date
+      ? stayCheckout(activity.date, tripActivities, tripEndDate, activity.name)
+      : undefined;
+
   const config = TYPE_CONFIG[activity.type] ?? TYPE_CONFIG.area;
 
   const dayNumber = tripStartDate && activity.date
@@ -514,11 +520,15 @@ const ActivityDetailSheet: React.FC<ActivityDetailSheetProps> = ({
                 itineraryId={activity.itinerary_id}
                 activityId={activity.id}
                 title="この宿の空室・料金を見る"
-                description={activity.date ? `${formatDate(activity.date)}から1泊で検索します` : undefined}
+                description={
+                  activity.date && hotelCheckout
+                    ? `${formatDate(activity.date)}から${nightsBetween(activity.date, hotelCheckout)}泊で検索します`
+                    : undefined
+                }
                 query={{
                   keyword: activity.name,
                   checkin: activity.date,
-                  checkout: activity.date ? nextDate(activity.date) : undefined,
+                  checkout: hotelCheckout,
                   tripType,
                   destination: tripDestination,
                 }}
