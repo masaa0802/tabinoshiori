@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarCheck, Check, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import { clearPendingBooking, readPendingBooking, type PendingBooking } from "@/lib/bookingReturn";
+import { clearPendingBooking, markBookingAsked, readPendingBooking, type PendingBooking } from "@/lib/bookingReturn";
 import { formatDocumentDate, useCreateTravelDocument } from "../information/documentUtils";
 import { bookingNotes, extractBookingFromFile } from "@/lib/extractBooking";
 import { validateFile } from "@/lib/cloudinary";
@@ -62,7 +62,9 @@ export default function BookingReturnPrompt({ itineraryId, activityName, onRecor
       ? `${formatDocumentDate(pending.checkin)} 〜 ${formatDocumentDate(pending.checkout)}`
       : undefined;
 
+  // ×や「まだ」で閉じた時。同じ宿は二度と聞かず、このしおりでは24時間聞かない
   const close = () => {
+    markBookingAsked(pending, true);
     clearPendingBooking();
     setPending(null);
     setState("ask");
@@ -79,6 +81,7 @@ export default function BookingReturnPrompt({ itineraryId, activityName, onRecor
     }
     trackEvent("affiliate_return", { provider: pending.provider, result: "booked", with_screenshot: Boolean(screenshot) });
     // 二重に記録しないよう、保存を始めた時点で記録を消す
+    markBookingAsked(pending, false);
     clearPendingBooking();
 
     let extracted = null;
