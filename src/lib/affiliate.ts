@@ -214,33 +214,6 @@ export function nightsBetween(checkin: string, checkout: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
-/**
- * しおりの日程から、宿のチェックアウト日を決める。
- * チェックインの翌日から最終日まで順に見て、別の宿の予定がある日をチェックアウトとする。
- * 同じ名前の宿が続く日は連泊とみなす。どこにも無ければ旅行の最終日。
- * hotelName を省略した時（宿の無い夜から探す時）は、宿の予定がある最初の日まで。
- */
-export function stayCheckout(
-  checkin: string,
-  activities: { type?: string | null; date?: string | null; name?: string | null }[],
-  tripEndDate?: string,
-  hotelName?: string
-): string | undefined {
-  const fallback = shiftDate(checkin, 1);
-  const end = tripEndDate?.slice(0, 10);
-  if (!fallback || !end || end <= checkin.slice(0, 10)) return fallback;
-  for (let d: string | undefined = fallback; d && d < end; d = shiftDate(d, 1)) {
-    const otherHotel = activities.some(
-      (a) =>
-        a.type === "hotel" &&
-        a.date?.slice(0, 10) === d &&
-        (hotelName === undefined || (a.name ?? "").trim() !== hotelName.trim())
-    );
-    if (otherHotel) return d;
-  }
-  return end;
-}
-
 /** YYYY-MM-DD の翌日 */
 export const nextDate = (date: string) => shiftDate(date, 1);
 
