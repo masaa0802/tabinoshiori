@@ -36,7 +36,7 @@ import {
 } from "@/lib/illustrationExperiment";
 import ActivityCardIllustration from "../components/ActivityCardIllustration";
 import HotelBookingLinks from "@/components/HotelBookingLinks";
-import { hasAffiliateConfig, nextDate, primaryDestination, shiftDate } from "@/lib/affiliate";
+import { hasAffiliateConfig, isPastDate, nextDate, primaryDestination, shiftDate } from "@/lib/affiliate";
 import BookingReturnPrompt from "../components/BookingReturnPrompt";
 import { dayNumberOf, todayInTrip } from "../information/documentUtils";
 
@@ -502,6 +502,8 @@ export default function TravelPlanner() {
   const showHotelGap =
     selectedDay < tripInfo.days &&
     Boolean(selectedDateStr && stayKeyword) &&
+    // 過ぎた日の宿は予約できないので出さない
+    !isPastDate(selectedDateStr ?? "") &&
     !sortedCurrentDayActivities.some((a) => a.type === "hotel");
 
   // アクティビティタイプに応じたアイコン取得
