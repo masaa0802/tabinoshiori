@@ -36,7 +36,7 @@ import {
 } from "@/lib/illustrationExperiment";
 import ActivityCardIllustration from "../components/ActivityCardIllustration";
 import HotelBookingLinks from "@/components/HotelBookingLinks";
-import { hasAffiliateConfig, isPastDate, nightsBetween, primaryDestination, shiftDate, stayCheckout } from "@/lib/affiliate";
+import { hasAffiliateConfig, isPastDate, primaryDestination, shiftDate } from "@/lib/affiliate";
 import BookingReturnPrompt from "../components/BookingReturnPrompt";
 import { dayNumberOf, todayInTrip } from "../information/documentUtils";
 
@@ -505,17 +505,6 @@ export default function TravelPlanner() {
     // 過ぎた日の宿は予約できないので出さない
     !isPastDate(selectedDateStr ?? "") &&
     !sortedCurrentDayActivities.some((a) => a.type === "hotel");
-  // 宿の無い夜が続く分だけ連泊で探す（次に宿がある日か、最終日まで）
-  const gapCheckout = selectedDateStr
-    ? stayCheckout(selectedDateStr, activitiesToProcess, travelPlan.end_date)
-    : undefined;
-  const gapNights = selectedDateStr && gapCheckout ? nightsBetween(selectedDateStr, gapCheckout) : 1;
-  // 追加した直後の宿は、同じ宿が続く日まで（次の別の宿か、最終日まで）
-  const justAddedCheckout = justAddedHotel?.date
-    ? stayCheckout(justAddedHotel.date, activitiesToProcess, travelPlan.end_date, justAddedHotel.name)
-    : undefined;
-  const justAddedNights =
-    justAddedHotel?.date && justAddedCheckout ? nightsBetween(justAddedHotel.date, justAddedCheckout) : 1;
 
   // アクティビティタイプに応じたアイコン取得
   const getActivityIcon = (type: string) => {
@@ -1103,13 +1092,13 @@ export default function TravelPlanner() {
                         </div>
                         <HotelBookingLinks
                           placement="day_hotel_gap"
+                          tripEndDate={travelPlan.end_date}
                           itineraryId={travelPlan.id}
                           title={`${selectedDay}日目の夜の宿が未登録です`}
-                          description={`${stayKeyword}の宿を ${selectedDateStr.slice(5).replace("-", "/")} から${gapNights}泊で探せます`}
+                          description={`${stayKeyword}の宿を、泊数を選んで探せます`}
                           query={{
                             keyword: stayKeyword,
                             checkin: selectedDateStr,
-                            checkout: gapCheckout,
                             tripType: travelPlan.location_type,
                             destination: travelPlan.destination,
                           }}
@@ -1211,15 +1200,15 @@ export default function TravelPlanner() {
             </button>
             <HotelBookingLinks
               placement="activity_added"
+              tripEndDate={travelPlan.end_date}
               onLinkClick={() => setJustAddedHotel(null)}
               itineraryId={travelPlan.id}
               activityId={justAddedHotel.id}
               title="宿を追加しました。予約はお済みですか？"
-              description={`「${justAddedHotel.name}」の空室・料金を${justAddedHotel.date ? ` その日から${justAddedNights}泊で` : ""}探せます`}
+              description={`「${justAddedHotel.name}」の空室・料金を探せます`}
               query={{
                 keyword: justAddedHotel.name,
                 checkin: justAddedHotel.date,
-                checkout: justAddedCheckout,
                 tripType: travelPlan.location_type,
                 destination: travelPlan.destination,
               }}
