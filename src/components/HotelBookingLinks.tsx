@@ -85,7 +85,7 @@ export default function HotelBookingLinks({
       </div>
       <p className="mt-1.5 text-[11px] text-stone-400">
         <span className="mr-1 rounded border border-stone-300 px-1 font-semibold text-stone-500">PR</span>
-        外部の予約サイトに移動します。予約が成立すると旅のしおりに紹介料が支払われることがあります。
+        外部の予約サイトに移動します。旅のしおりは予約サイトから紹介料を受け取ることがありますが、お支払い額に上乗せされることはありません。
       </p>
     </div>
   );
