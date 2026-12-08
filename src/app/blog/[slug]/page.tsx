@@ -28,7 +28,8 @@ import {
   optimizedImageUrl,
   toDateAttribute,
 } from "@/lib/microcms/format";
-import { articleJsonLd, breadcrumbJsonLd, jsonLdScript } from "@/lib/microcms/jsonLd";
+import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, jsonLdScript } from "@/lib/microcms/jsonLd";
+import { extractFaq } from "@/lib/microcms/faq";
 import { buildToc } from "@/lib/microcms/toc";
 import { extractPoll } from "@/lib/microcms/poll";
 import { BLOG_NAME } from "@/lib/site";
@@ -143,6 +144,8 @@ export default async function BlogArticlePage({
   const extracted = toc.body.format === "html" ? extractPoll(toc.body.html) : null;
   const body = extracted ? { format: "html" as const, html: extracted.html } : toc.body;
   const poll = extracted?.poll ?? null;
+  const defaultAuthor = authors.find((author) => author.isDefault) ?? null;
+  const faq = faqJsonLd(extractFaq(post.body));
 
   const breadcrumbs = [
     { name: BLOG_NAME, path: "/blog" },
@@ -154,8 +157,14 @@ export default async function BlogArticlePage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd(post)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd(post, defaultAuthor)) }}
       />
+      {faq && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(faq) }}
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd(breadcrumbs)) }}
@@ -219,6 +228,13 @@ export default async function BlogArticlePage({
             )}
             <span aria-hidden="true">·</span>
             <span>約{readingMinutes}分で読めます</span>
+            {defaultAuthor && (
+              <>
+                <span aria-hidden="true">·</span>
+                {/* 体験をもとにした記事であることを読者と検索エンジンに示す */}
+                <span>文：{defaultAuthor.name}</span>
+              </>
+            )}
           </div>
         </header>
 
