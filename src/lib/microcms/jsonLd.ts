@@ -5,7 +5,8 @@
  * 検索エンジン・AI検索側が記事単体を直接たどれるようにするため。
  */
 import { absoluteUrl, BLOG_DESCRIPTION, BLOG_NAME, LOGO_URL, SITE_NAME, SITE_URL } from "@/lib/site";
-import type { BlogPost } from "./types";
+import type { Author, BlogPost } from "./types";
+import type { FaqItem } from "./faq";
 
 const publisher = {
   "@type": "Organization",
@@ -17,7 +18,13 @@ const publisher = {
   },
 };
 
-export function articleJsonLd(post: BlogPost) {
+/**
+ * 記事の構造化データ。
+ *
+ * 著者は筆者（microCMS authors の既定の人）を Person で出す。体験をもとに書いた記事であることを
+ * 検索エンジンに伝えるため（Google の「経験・専門性」の評価）。筆者が未登録なら運営名で代用する。
+ */
+export function articleJsonLd(post: BlogPost, author?: Author | null) {
   const url = absoluteUrl(`/blog/${post.slug}`);
   const image = post.ogImage?.url ?? post.coverImage?.url;
 
@@ -33,8 +40,24 @@ export function articleJsonLd(post: BlogPost) {
     inLanguage: "ja",
     articleSection: post.category.name,
     ...(post.tags.length > 0 ? { keywords: post.tags.join(", ") } : {}),
-    author: publisher,
+    author: author
+      ? { "@type": "Person", name: author.name }
+      : publisher,
     publisher,
+  };
+}
+
+/** 本文の「よくある質問」節から作る FAQPage。質問が無い記事では null */
+export function faqJsonLd(items: FaqItem[]) {
+  if (items.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
   };
 }
 
