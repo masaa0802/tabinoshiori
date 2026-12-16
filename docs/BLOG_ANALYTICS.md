@@ -53,6 +53,7 @@ CTAを押した時点で、記事の slug を `sessionStorage` に記録する�
 | `article_footer` | 記事末尾のCTA | **紐づく** |
 | `header` | ブログ共通ヘッダー | 紐づかない（記事を特定できないため） |
 | `blog_top` | ブログトップのCTA | 紐づかない |
+| `departure_reader` | ブログトップ「出発日から読む」の下のCTA | 紐づかない |
 
 記事別の評価に使えるのは `article_footer` だけ。
 ヘッダーからの流入は「ブログ全体の貢献」として別に見る。
