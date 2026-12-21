@@ -96,11 +96,17 @@ function escapeHtml(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** 投稿画像の HTML。Playwright で 1080×1350 のスクリーンショットにする */
+/**
+ * 投稿画像の HTML。Playwright で 1080×1350 のスクリーンショットにする。
+ *
+ * レイアウト: 上にアイキャッチを横長のまま丸ごと見せ、下の無地の帯にタイトルを置く。
+ * アイキャッチには文字入りの画像もあるので、写真の上に文字を重ねない
+ * （重ねると両方の文字がぶつかって読めなくなる）。
+ */
 export function renderHtml({ title, category, imageUrl }) {
-  const bg = imageUrl
-    ? `url("${escapeHtml(imageUrl)}") center / cover no-repeat`
-    : "linear-gradient(135deg, #d1fae5 0%, #ccfbf1 50%, #a7f3d0 100%)";
+  const hero = imageUrl
+    ? `<div class="hero"><img src="${escapeHtml(imageUrl)}" alt=""></div>`
+    : `<div class="hero noimg"><div class="mark">旅のしおり</div></div>`;
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,23 +114,24 @@ export function renderHtml({ title, category, imageUrl }) {
 <style>
   * { margin: 0; box-sizing: border-box; }
   body { width: 1080px; height: 1350px; font-family: "Zen Maru Gothic", sans-serif; }
-  .card { position: relative; width: 100%; height: 100%; background: ${bg}; overflow: hidden; }
-  .shade { position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.72) 100%); }
-  .content { position: absolute; left: 80px; right: 80px; bottom: 96px; color: #fff; }
-  .chip { display: inline-block; background: rgba(255,255,255,.92); color: #065f46;
-    font-size: 34px; font-weight: 700; padding: 10px 28px; border-radius: 999px; margin-bottom: 32px; }
-  h1 { font-size: 72px; font-weight: 900; line-height: 1.35; letter-spacing: .02em; word-break: auto-phrase;
-    text-shadow: 0 2px 16px rgba(0,0,0,.35); display: -webkit-box; -webkit-line-clamp: 5;
-    -webkit-box-orient: vertical; overflow: hidden; }
-  .brand { margin-top: 48px; display: flex; align-items: center; gap: 18px; font-size: 32px;
-    font-weight: 700; opacity: .95; }
-  .brand::before { content: ""; width: 56px; height: 4px; background: #fff; border-radius: 2px; }
-  .noimg h1, .noimg .brand { color: #064e3b; text-shadow: none; }
-  .noimg .brand::before { background: #064e3b; }
-  .noimg .shade { display: none; }
+  .card { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fbf8f1; }
+  .hero { margin: 56px 56px 0; height: 520px; border-radius: 32px; overflow: hidden;
+    background: #e7efe9; box-shadow: 0 12px 32px rgba(6,78,59,.14); flex: none; }
+  .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero.noimg { display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #d1fae5 0%, #ccfbf1 50%, #a7f3d0 100%); }
+  .mark { font-size: 96px; font-weight: 900; color: #065f46; letter-spacing: .08em; }
+  .content { flex: 1; display: flex; flex-direction: column; padding: 64px 80px 72px; color: #1f2937; }
+  .chip { align-self: flex-start; background: #065f46; color: #fff;
+    font-size: 32px; font-weight: 700; padding: 8px 28px; border-radius: 999px; margin-bottom: 28px; }
+  h1 { font-size: 72px; font-weight: 900; line-height: 1.4; letter-spacing: .02em; word-break: auto-phrase;
+    display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .brand { margin-top: auto; display: flex; align-items: center; gap: 18px; font-size: 30px;
+    font-weight: 700; color: #065f46; }
+  .brand::before { content: ""; width: 56px; height: 4px; background: #065f46; border-radius: 2px; }
 </style></head>
-<body><div class="card ${imageUrl ? "" : "noimg"}"><div class="shade"></div>
+<body><div class="card">
+  ${hero}
   <div class="content">
     ${category ? `<div class="chip">${escapeHtml(category)}</div>` : ""}
     <h1>${escapeHtml(title)}</h1>
