@@ -1,0 +1,42 @@
+# 予定日時を過ぎた投稿（main にマージ済み＝承認済み）を Instagram に投稿する。
+name: Instagram に投稿する
+
+on:
+  schedule:
+    - cron: "0 10 * * *" # 毎日 19:00（日本時間）。cron は数分〜数十分遅れることがある
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 なら投稿せず、何を投稿するかだけ表示する"
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency: instagram-publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 投稿する
+        working-directory: scripts/instagram
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+        run: node publish.mjs
+      - name: 投稿済みの記録をコミットする
+        run: |
+          if git diff --quiet -- instagram/posts; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instagram/posts
+          git commit -m "chore(instagram): 投稿済みにする [skip netlify]"
+          git push

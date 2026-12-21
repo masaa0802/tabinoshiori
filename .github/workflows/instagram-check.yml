@@ -1,0 +1,42 @@
+# Secrets のトークンで Instagram に接続できるか確かめる（投稿はしない）。
+# スクリプトを変えた PR でも動かして、壊していないか見る。
+name: Instagram 接続チェック
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/instagram/**"
+      - ".github/workflows/instagram-*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: トークンを確かめる
+        working-directory: scripts/instagram
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: node check.mjs
+      - name: 依存を入れる
+        working-directory: scripts/instagram
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: 候補づくりを試す（PR は作らない）
+        working-directory: scripts/instagram
+        run: node propose.mjs --max 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instagram-sample
+          path: |
+            instagram/posts/
+            instagram/proposal.md
