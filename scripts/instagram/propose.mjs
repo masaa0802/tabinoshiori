@@ -24,6 +24,7 @@ const argValue = (name) => {
 const MAX = Number(argValue("--max") ?? 3);
 const ONLY_SLUG = argValue("--slug");
 
+const BLOG_NAME = "たびのまえに";
 const BASE_TAGS = ["#旅のしおり", "#旅行計画", "#旅行準備", "#旅行好きな人と繋がりたい"];
 
 function unescapeXml(s) {
@@ -99,43 +100,54 @@ function escapeHtml(s) {
 /**
  * 投稿画像の HTML。Playwright で 1080×1350 のスクリーンショットにする。
  *
- * レイアウト: 上にアイキャッチを横長のまま丸ごと見せ、下の無地の帯にタイトルを置く。
- * アイキャッチには文字入りの画像もあるので、写真の上に文字を重ねない
- * （重ねると両方の文字がぶつかって読めなくなる）。
+ * デザインはブログ「たびのまえに」の誌面に合わせる（src/app/globals.css の
+ * paper / ink / shu の色、見出しは Shippori Mincho、本文は Zen Kaku Gothic New）。
+ * 上にアイキャッチを横長のまま置き、下に雑誌の扉のようにタイトルとリードを組む。
+ * アイキャッチには文字入りの画像もあるので、写真の上に文字は重ねない。
  */
-export function renderHtml({ title, category, imageUrl }) {
+export function renderHtml({ title, category, excerpt, imageUrl }) {
+  // タイトルの長さで字の大きさを変え、リードと署名に重ならないようにする
+  const len = [...title].length;
+  const titleSize = len <= 13 ? 68 : len <= 26 ? 60 : len <= 40 ? 54 : 48;
   const hero = imageUrl
     ? `<div class="hero"><img src="${escapeHtml(imageUrl)}" alt=""></div>`
-    : `<div class="hero noimg"><div class="mark">旅のしおり</div></div>`;
+    : `<div class="hero noimg"><span>${escapeHtml(BLOG_NAME)}</span></div>`;
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=block" rel="stylesheet">
 <style>
+  :root { --paper: #f4efe6; --ink: #2a2622; --ink-soft: #4f463d; --muted: #6b6053;
+    --shu: #b4472a; --ai: #2f5d62; --rule: #d9cfbe; }
   * { margin: 0; box-sizing: border-box; }
-  body { width: 1080px; height: 1350px; font-family: "Zen Maru Gothic", sans-serif; }
-  .card { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fbf8f1; }
-  .hero { margin: 56px 56px 0; height: 520px; border-radius: 32px; overflow: hidden;
-    background: #e7efe9; box-shadow: 0 12px 32px rgba(6,78,59,.14); flex: none; }
+  body { width: 1080px; height: 1350px; background: var(--paper); color: var(--ink);
+    font-family: "Zen Kaku Gothic New", sans-serif; font-feature-settings: "palt"; }
+  .page { height: 100%; display: flex; flex-direction: column; }
+  .hero { height: 596px; flex: none; overflow: hidden; background: var(--ai); }
   .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .hero.noimg { display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #d1fae5 0%, #ccfbf1 50%, #a7f3d0 100%); }
-  .mark { font-size: 96px; font-weight: 900; color: #065f46; letter-spacing: .08em; }
-  .content { flex: 1; display: flex; flex-direction: column; padding: 64px 80px 72px; color: #1f2937; }
-  .chip { align-self: flex-start; background: #065f46; color: #fff;
-    font-size: 32px; font-weight: 700; padding: 8px 28px; border-radius: 999px; margin-bottom: 28px; }
-  h1 { font-size: 72px; font-weight: 900; line-height: 1.4; letter-spacing: .02em; word-break: auto-phrase;
-    display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-  .brand { margin-top: auto; display: flex; align-items: center; gap: 18px; font-size: 30px;
-    font-weight: 700; color: #065f46; }
-  .brand::before { content: ""; width: 56px; height: 4px; background: #065f46; border-radius: 2px; }
+  .hero.noimg { display: flex; align-items: center; justify-content: center; }
+  .hero.noimg span { font-family: "Shippori Mincho", serif; font-weight: 600; font-size: 88px;
+    color: var(--paper); letter-spacing: .3em; padding-left: .3em; }
+  .body { flex: 1; display: flex; flex-direction: column; padding: 52px 84px 56px; }
+  .meta { display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  .blog { font-family: "Shippori Mincho", serif; font-weight: 600; font-size: 30px; letter-spacing: .2em; }
+  .cat { font-size: 26px; font-weight: 700; color: var(--shu); letter-spacing: .12em; }
+  h1 { margin-top: 44px; font-family: "Shippori Mincho", serif; font-weight: 800; font-size: ${titleSize}px;
+    line-height: 1.48; letter-spacing: 0; word-break: auto-phrase;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .lede { margin: 28px 0 32px; font-size: 29px; line-height: 1.8; color: var(--ink-soft); font-weight: 500;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 24px; color: var(--muted); letter-spacing: .08em; }
 </style></head>
-<body><div class="card">
+<body><div class="page">
   ${hero}
-  <div class="content">
-    ${category ? `<div class="chip">${escapeHtml(category)}</div>` : ""}
+  <div class="body">
+    <div class="meta"><span class="blog">${escapeHtml(BLOG_NAME)}</span>${category ? `<span class="cat">${escapeHtml(category)}</span>` : ""}</div>
     <h1>${escapeHtml(title)}</h1>
-    <div class="brand">旅のしおり ｜ tabinoshiori.jp</div>
+    ${excerpt ? `<p class="lede">${escapeHtml(excerpt)}</p>` : ""}
+    <div class="foot"><span>旅のしおり 公式ブログ</span><span>tabinoshiori.jp</span></div>
   </div>
 </div></body></html>`;
 }
@@ -201,7 +213,7 @@ async function main() {
       const dir = `${jstDateKey(new Date(scheduledAt))}-${a.slug}`.slice(0, 80);
       await mkdir(path.join(POSTS_DIR, dir), { recursive: true });
       const imageUrl = await fetchOgImage(a.url);
-      await renderImage(browser, { title: a.title, category: a.category, imageUrl }, path.join(POSTS_DIR, dir, "1.jpg"));
+      await renderImage(browser, { title: a.title, category: a.category, excerpt: a.excerpt, imageUrl }, path.join(POSTS_DIR, dir, "1.jpg"));
       const post = {
         slug: a.slug,
         title: a.title,
