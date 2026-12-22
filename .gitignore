@@ -49,3 +49,6 @@ next-env.d.ts
 /public/uploads
 # group-member-permissions.mjs が取るメタデータのバックアップ
 /hasura-project/backups/
+
+# Instagram 自動投稿スクリプトの依存
+/scripts/instagram/node_modules

@@ -1,0 +1,14 @@
+{
+  "name": "tabinoshiori-instagram",
+  "private": true,
+  "type": "module",
+  "description": "旅のしおりブログの記事から Instagram 投稿を作り、GitHub Actions から投稿する",
+  "scripts": {
+    "propose": "node propose.mjs",
+    "publish": "node publish.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}

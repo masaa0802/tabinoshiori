@@ -1,0 +1,49 @@
+# ブログ記事から Instagram の投稿候補を作り、PR にする。
+# 後藤さんが PR を確認してマージすると、instagram-publish.yml が予定日時に投稿する。
+name: Instagram 投稿候補を作る
+
+on:
+  schedule:
+    - cron: "0 1 * * 0" # 毎週日曜 10:00（日本時間）
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 作る候補の数
+        default: "3"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: instagram-propose
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    env:
+      PROPOSAL_BRANCH: instagram/proposals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 依存を入れる
+        working-directory: scripts/instagram
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: 候補を作る
+        working-directory: scripts/instagram
+        run: node propose.mjs --max "${{ github.event.inputs.max || '3' }}"
+      - name: PR にする
+        if: hashFiles('instagram/proposal.md') != ''
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: ${{ env.PROPOSAL_BRANCH }}
+          # [skip netlify] … マージで本番デプロイ（Netlify のクレジット消費）を走らせない
+          title: "Instagram 投稿候補 [skip netlify]"
+          commit-message: "chore(instagram): 投稿候補を追加 [skip netlify]"
+          body-path: instagram/proposal.md
+          add-paths: instagram/posts/**
+          assignees: masaa0802
+          delete-branch: true
