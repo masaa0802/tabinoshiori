@@ -23,6 +23,21 @@ import { createSign } from "crypto";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 
+/**
+ * Google への1回の問い合わせを待つ上限。Netlify の関数は30秒で打ち切られ、
+ * そうなると管理画面が「This function has crashed」になって原因も残らない。
+ * 認証とレポート取得の2段を足しても30秒に収まるよう、1回10秒で諦めてエラー表示に回す。
+ */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/** fetch がタイムアウトで止まったときに、どの問い合わせが遅かったか分かる文言にする */
+function describeFetchError(label: string, error: unknown): Error {
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+    return new Error(`${label}が${REQUEST_TIMEOUT_MS / 1000}秒以内に応答しませんでした`);
+  }
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 /** 流入元の分類。GA4 のデフォルトチャネルグループを、見やすい5つにまとめる */
 export const CHANNELS = ["search", "social", "direct", "referral", "other"] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -110,6 +125,9 @@ async function getAccessToken(clientEmail: string, privateKey: string): Promise<
       assertion: `${header}.${claim}.${signature}`,
     }),
     cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  }).catch((e) => {
+    throw describeFetchError("Googleの認証", e);
   });
   if (!res.ok) {
     throw new Error(`Googleの認証に失敗しました（${res.status}）: ${await res.text()}`);
@@ -133,8 +151,11 @@ async function runReport(
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     }
-  );
+  ).catch((e) => {
+    throw describeFetchError("GA4", e);
+  });
   if (!res.ok) {
     throw new Error(`GA4からの取得に失敗しました（${res.status}）: ${await res.text()}`);
   }
@@ -160,8 +181,10 @@ export async function getBlogArticleStats(): Promise<BlogStatsResult> {
   const config = getConfig();
   if (!config) return { ok: false, reason: "not_configured" };
 
+  const startedAt = Date.now();
   try {
     const token = await getAccessToken(config.clientEmail, config.privateKey);
+    console.log(`[admin/ga4] 認証まで ${Date.now() - startedAt}ms`);
     const dateRanges = [{ startDate: ALL_TIME_START, endDate: "today" }];
 
     const [totals, bySource] = await Promise.all([
@@ -180,6 +203,8 @@ export async function getBlogArticleStats(): Promise<BlogStatsResult> {
         limit: 10000,
       }),
     ]);
+
+    console.log(`[admin/ga4] レポート取得まで ${Date.now() - startedAt}ms`);
 
     const map = new Map<string, ArticleStats>();
     const get = (slug: string) => {
@@ -226,7 +251,7 @@ export async function getBlogArticleStats(): Promise<BlogStatsResult> {
       .sort((a, b) => b.views - a.views);
     return { ok: true, articles };
   } catch (e) {
-    console.error("[admin/ga4]", e);
+    console.error(`[admin/ga4] ${Date.now() - startedAt}ms で失敗`, e);
     return { ok: false, reason: "error", message: e instanceof Error ? e.message : String(e) };
   }
 }
