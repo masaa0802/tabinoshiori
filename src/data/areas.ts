@@ -174,6 +174,7 @@ export const COUNTRIES: Country[] = [
     area: "east-southeast-asia",
     kicker: "南北に長い国",
     lead: "地域をえらぶと、その街の記事だけが並びます。",
+    anchor: [108.2, 14.2],
   },
   {
     slug: "cambodia",
@@ -376,6 +377,17 @@ export const REGIONS: Region[] = [
     summary: "アンダマン海のビーチリゾート",
     kicker: "アンダマン海の島",
     lead: "タイでいちばん大きな島で、ビーチリゾートとして知られています。",
+  },
+  // ベトナム
+  {
+    slug: "danang",
+    country: "vietnam",
+    name: "ダナン",
+    aliases: [],
+    lonLat: [108.22, 16.06],
+    summary: "ビーチと火を吹く橋の街",
+    kicker: "中部のリゾート都市",
+    lead: "長いビーチと、週末の夜に火を吹くドラゴンブリッジで知られる街です。",
   },
   // 台湾
   {
