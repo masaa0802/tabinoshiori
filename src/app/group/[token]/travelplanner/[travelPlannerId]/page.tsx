@@ -39,6 +39,7 @@ import HotelBookingLinks from "@/components/HotelBookingLinks";
 import { hasAffiliateConfig, isPastDate, primaryDestination, shiftDate } from "@/lib/affiliate";
 import BookingReturnPrompt from "../components/BookingReturnPrompt";
 import { dayNumberOf, todayInTrip } from "../information/documentUtils";
+import { buildDayTitle } from "@/lib/dayTitle";
 
 interface GroupData {
   groupName: string;
@@ -487,6 +488,10 @@ export default function TravelPlanner() {
 
   const activities: DayPlan[] = groupedActivities;
 
+  // 「◯日目」の隣に出す、その日のタイトル（アクティビティから自動で作る）
+  const dayTitles: (string | null)[] = activities.map((d) => buildDayTitle(d.activities));
+  const selectedDayTitle = dayTitles[selectedDay - 1] ?? null;
+
   // 現在の日のアクティビティをソート
   const sortedCurrentDayActivities = (activities.find(d => d.day === selectedDay)?.activities || [])
     .slice()
@@ -798,15 +803,19 @@ export default function TravelPlanner() {
                   return (
                     <button
                       key={i}
-                      className={`flex-none px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                      className={`flex-none inline-flex items-center px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                         selectedDay === dayNumber
                           ? "bg-blue-100 text-blue-700"
                           : "text-gray-600 hover:bg-gray-100"
                       }`}
                       onClick={() => setSelectedDay(dayNumber)}
                       data-mobile-day-tab={dayNumber}
+                      title={dayTitles[i] ?? undefined}
                     >
-                      {dayNumber}日目 {formattedDate}日
+                      <span className="whitespace-nowrap">{dayNumber}日目 {formattedDate}日</span>
+                      {dayTitles[i] && (
+                        <span className="ml-1.5 max-w-[9rem] truncate font-normal">{dayTitles[i]}</span>
+                      )}
                     </button>
                   );
                 })}
@@ -861,10 +870,14 @@ export default function TravelPlanner() {
                           : "hover:bg-gray-100"
                       }`}
                       onClick={() => setSelectedDay(dayNumber)}
+                      title={dayTitles[i] ?? undefined}
                     >
                       <div className="font-medium">
                         {dayNumber}日目 {formattedDate}日
                       </div>
+                      {dayTitles[i] && (
+                        <div className="mt-0.5 truncate text-xs text-gray-500">{dayTitles[i]}</div>
+                      )}
                     </button>
                   );
                 })}
@@ -913,9 +926,12 @@ export default function TravelPlanner() {
               <div className="flex-1 overflow-y-auto">
                 <div className="p-4 lg:p-6">
                   <div className="flex justify-between items-center mb-6">
-                    <div className="hidden lg:flex items-center">
-                      <h2 className="text-xl font-bold text-gray-800">
+                    <div className="hidden lg:flex items-center min-w-0">
+                      <h2 className="text-xl font-bold text-gray-800 truncate">
                         {selectedDay}日目
+                        {selectedDayTitle && (
+                          <span className="ml-3 text-base font-medium text-gray-600">{selectedDayTitle}</span>
+                        )}
                       </h2>
                       {activeTab === "map" && (
                         <span className="ml-2 text-sm text-gray-500">
