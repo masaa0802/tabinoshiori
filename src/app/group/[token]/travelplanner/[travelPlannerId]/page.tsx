@@ -505,6 +505,8 @@ export default function TravelPlanner() {
   const selectedDateStr = shiftDate(travelPlan.start_date, selectedDay - 1);
   const stayKeyword = primaryDestination(travelPlan.destination);
   const showHotelGap =
+    // 予約サイトが1つも出せない時は、アイコンだけ残らないよう枠ごと出さない
+    hasAffiliateConfig() &&
     selectedDay < tripInfo.days &&
     Boolean(selectedDateStr && stayKeyword) &&
     // 過ぎた日の宿は予約できないので出さない
