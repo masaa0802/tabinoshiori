@@ -39,6 +39,11 @@ export interface AffiliateLink {
   url: string;
 }
 
+/**
+ * Trip.com の予約ボタンを出すか。しおり画面で邪魔になるとの判断で、いったん止めている。
+ * 戻すときは true にするだけでよい（環境変数はそのまま残している）。
+ */
+const TRIPCOM_ENABLED = false;
 const TRIPCOM_ALLIANCE_ID = process.env.NEXT_PUBLIC_TRIPCOM_ALLIANCE_ID ?? "";
 const TRIPCOM_SID = process.env.NEXT_PUBLIC_TRIPCOM_SID ?? "";
 /** Trip.com のリンク作成ツールが付ける trip_sub3（任意）。管理画面のサンプルリンクと同じ値を入れる */
@@ -150,7 +155,7 @@ function valueCommerceUrl(pid: string, destination: string): string {
 /** 予約リンクを1つでも出せる設定になっているか */
 export function hasAffiliateConfig(): boolean {
   return Boolean(
-    (TRIPCOM_ALLIANCE_ID && TRIPCOM_SID) || (VC_SID && VC_PARTNERS.some((p) => p.pid))
+    (TRIPCOM_ENABLED && TRIPCOM_ALLIANCE_ID && TRIPCOM_SID) || (VC_SID && VC_PARTNERS.some((p) => p.pid))
   );
 }
 
@@ -170,7 +175,7 @@ export function buildHotelSearchLinks(
   const overseas = q.tripType === "overseas";
 
   const tripcom: AffiliateLink[] =
-    TRIPCOM_ALLIANCE_ID && TRIPCOM_SID
+    TRIPCOM_ENABLED && TRIPCOM_ALLIANCE_ID && TRIPCOM_SID
       ? [{ provider: "tripcom", label: "Trip.com", url: tripcomHotelUrl(query, placement) }]
       : [];
 

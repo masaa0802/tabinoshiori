@@ -5,13 +5,13 @@ import { useQuery } from '@apollo/client';
 import { GET_TRAVEL_DOCUMENTS } from '@/graphql/queries';
 import DocumentCard from './DocumentCard';
 import AddDocumentModal from './AddDocumentModal';
-import RelatedArticles from '@/components/blog/RelatedArticles';
 import { dayNumberOf, formatDocumentDate, todayInTrip, todayString } from '../documentUtils';
 
 interface InformationContentProps {
   itinerary_id?: number;
   startDate?: string;
   endDate?: string;
+  /** 関連記事の表示に使っていた。今は使っていない（呼び出し側との互換のため残す） */
   destination?: string | null;
 }
 
@@ -90,7 +90,7 @@ export const CATEGORIES = [
   { value: 'other', label: 'その他', color: '#6B7280' },
 ];
 
-const InformationContent: React.FC<InformationContentProps> = ({ itinerary_id, startDate, endDate, destination }) => {
+const InformationContent: React.FC<InformationContentProps> = ({ itinerary_id, startDate, endDate }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
@@ -251,9 +251,6 @@ const InformationContent: React.FC<InformationContentProps> = ({ itinerary_id, s
             })}
           </div>
         )}
-
-        {/* 関連記事。予約情報の下に置き、主機能の邪魔をしない */}
-        <RelatedArticles destination={destination} />
       </div>
 
       {/* 追加モーダル */}
