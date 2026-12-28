@@ -18,6 +18,26 @@ import { getPublishedPosts } from "@/lib/microcms/queries";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * 記事タイトルの取得（microCMS）を待つ上限。Netlify の関数は30秒で打ち切られ、
+ * 打ち切られると画面ごと「This function has crashed」になるので、遅いときはタイトルなしで出す。
+ */
+const POSTS_TIMEOUT_MS = 8_000;
+
+/** 記事一覧を取る。時間内に返らなければ null（GA4 の数字だけで表示する） */
+async function getPublishedPostsWithin(ms: number) {
+  const startedAt = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  const posts = await Promise.race([getPublishedPosts(), timeout]).finally(() => clearTimeout(timer));
+  console.log(
+    `[admin/blog-stats] 記事一覧 ${Date.now() - startedAt}ms${posts === null ? "（時間切れ）" : ""}`
+  );
+  return posts;
+}
+
 const CHANNEL_COLORS: Record<Channel, string> = {
   search: "bg-emerald-500",
   social: "bg-sky-500",
@@ -79,13 +99,22 @@ export default async function AdminBlogStatsPage() {
   if (!(await isAdminSession())) redirect("/admin/login");
 
   // 期間は選ばせず、計測開始からの累計だけを出す（記事が少ないうちは期間を切ると数字が小さすぎて比べられない）
-  const [result, posts] = await Promise.all([getBlogArticleStats(), getPublishedPosts()]);
+  const [result, fetchedPosts] = await Promise.all([
+    getBlogArticleStats(),
+    getPublishedPostsWithin(POSTS_TIMEOUT_MS),
+  ]);
+  // microCMS が時間切れ・失敗（失敗時は空で返る）のときは、公開中かどうかを判定できないので
+  // GA4 にある記事をそのまま並べる
+  const postsUnavailable = !fetchedPosts || fetchedPosts.length === 0;
+  const posts = fetchedPosts ?? [];
   const titles = new Map(posts.map((post) => [post.slug, post.title]));
 
   // いま公開中の記事だけを並べる。下書きプレビューで開いた記事や、公開をやめた・URLを変えた記事は
   // GA4 には記録が残っていても出さない（合計にも入れない）。1ビューもない公開記事は「0」で並べる
   let articles: ArticleStats[] = [];
-  if (result.ok) {
+  if (result.ok && postsUnavailable) {
+    articles = result.articles;
+  } else if (result.ok) {
     const stats = new Map(result.articles.map((a) => [a.slug, a]));
     articles = posts
       .map((p) => stats.get(p.slug) ?? emptyStats(p.slug))
@@ -123,6 +152,13 @@ export default async function AdminBlogStatsPage() {
         <div className="rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-red-600">
           <p className="font-medium">GA4 からの取得に失敗しました</p>
           <p className="mt-1 break-all font-mono text-xs">{result.message}</p>
+        </div>
+      )}
+
+      {result.ok && postsUnavailable && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          microCMS から記事一覧を取得できなかったため、タイトルなしで GA4 の記録をそのまま表示しています
+          （公開をやめた記事や下書きプレビューの記録も含みます）。時間をおいて開き直すと直ることがあります。
         </div>
       )}
 
