@@ -10,7 +10,9 @@ import { getAllCategories, getAllPosts, getPickupPosts } from "@/lib/microcms/qu
 import { blogJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/microcms/jsonLd";
 import { ANXIETY_TAGS, anxietyTagsOf } from "@/lib/microcms/tags";
 import { BLOG_DESCRIPTION, BLOG_NAME } from "@/lib/site";
-import { buildCountryEntries } from "@/lib/areas";
+import { buildCountryEntries, placesOfPost } from "@/lib/areas";
+import DepartureReader from "@/components/blog/DepartureReader";
+import { phaseOf, type PlannerPost } from "@/lib/blog-trip/phases";
 
 // セグメント設定はリテラルで書くこと。定数を import して代入するとビルドが落ちる
 export const revalidate = 3600;
@@ -49,6 +51,23 @@ export default async function BlogTopPage() {
   const latest = posts.find((post) => post.coverImage);
 
   const countryEntries = buildCountryEntries(posts);
+
+  // 「出発日から読む」に渡す最小限の情報。本文などはクライアントへ送らない
+  const plannerPosts: PlannerPost[] = posts.map((post) => {
+    const anxieties = anxietyTagsOf(post.tags);
+    return {
+      slug: post.slug,
+      title: post.title,
+      thumbnailUrl: post.coverImage ? optimizedImageUrl(post.coverImage.url, 160) : undefined,
+      label: anxieties.map((tag) => tag.shortLabel).join("・") || post.category.name,
+      phase: phaseOf(anxieties.map((tag) => tag.slug)),
+      countries: placesOfPost(post).countries.map((country) => country.slug),
+    };
+  });
+  const plannerCountries = countryEntries.map((entry) => ({
+    slug: entry.country.slug,
+    name: entry.country.name,
+  }));
 
   const anxietyCounts: Record<string, number> = {};
   for (const post of posts) {
@@ -118,6 +137,11 @@ export default async function BlogTopPage() {
             </Link>
           )}
         </section>
+
+        {/* 出発日から読む。行き先と出発日から、いま読む記事を時期ごとに並べる */}
+        {plannerPosts.length > 0 && (
+          <DepartureReader posts={plannerPosts} countries={plannerCountries} />
+        )}
 
         {/* 不安の種類で探す。読者が自分の悩みから入れるようにするための軸。
             ブログトップでいちばん目立つ入口にしたいので、タグではなくタイルで出す */}

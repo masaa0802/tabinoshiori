@@ -17,7 +17,12 @@
 import { trackEvent } from "./analytics";
 
 /** CTAをどこで押したか。位置ごとの効き目を比べるために分けている */
-export type CtaPosition = "header" | "article_footer" | "blog_top" | "highlight";
+export type CtaPosition =
+  | "header"
+  | "article_footer"
+  | "blog_top"
+  | "highlight"
+  | "departure_reader";
 
 /**
  * 記事から来たことを旅程作成まで引き継ぐための保存先。

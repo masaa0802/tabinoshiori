@@ -2,12 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { trackArticleRead } from "@/lib/blog-analytics";
+import { setArticleRead } from "@/lib/blog-trip/store";
 
 /**
  * 記事が読まれたかを測る。
  *
  * 滞在時間だけだと、開いたまま放置された場合と区別できない。
  * 本文の終わりに置いた目印が画面に入ったかどうかで判定する。
+ *
+ * 読了したら、ブログトップ「出発日から読む」用の既読も付ける。
  *
  * 1記事につき1回だけ送る。スクロールで行き来しても重複しない。
  */
@@ -33,6 +36,8 @@ export default function ReadTracker({ slug, category, readingMinutes }: Props) {
           if (!entry.isIntersecting || sent.current) continue;
           sent.current = true;
           trackArticleRead({ slug, category, readingMinutes });
+          // ブログトップ「出発日から読む」のチェックを付ける
+          setArticleRead(slug, true);
           observer.disconnect();
         }
       },
