@@ -50,6 +50,10 @@ async function fetchArticles() {
       slug: decodeURIComponent(url.split("/blog/")[1] ?? "").replace(/\/$/, ""),
       excerpt: pick("description"),
       category: pick("category"),
+      // 記事の「関連する目的地」（例: バリ島, インドネシア）。行き先のハッシュタグに使う
+      destinations: [...item.matchAll(/<category domain="destination">([\s\S]*?)<\/category>/g)]
+        .map(([, v]) => unescapeXml(v).trim())
+        .filter(Boolean),
       publishedAt: new Date(pick("pubDate")).toISOString(),
     };
   });
@@ -79,8 +83,22 @@ function hashtag(text) {
   return t ? `#${t}` : "";
 }
 
+/**
+ * 行き先のハッシュタグ。「#バリ島旅行」「#タイ旅行」のように「旅行」を付けた形は
+ * 行き先名だけより検索で使われることが多いので、両方を入れる。
+ */
+function destinationTags(destinations = []) {
+  return destinations.flatMap((d) => {
+    const base = hashtag(d);
+    return base ? [`${base}旅行`, base] : [];
+  });
+}
+
 function buildCaption(a) {
-  const tags = [...new Set([...BASE_TAGS, hashtag(a.category)].filter(Boolean))];
+  // Instagram のハッシュタグは1投稿30個まで。行き先が多い記事でも収まるよう先頭から15個に絞る
+  const tags = [
+    ...new Set([...destinationTags(a.destinations), ...BASE_TAGS, hashtag(a.category)].filter(Boolean)),
+  ].slice(0, 15);
   return [
     a.title,
     "",
