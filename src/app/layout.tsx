@@ -71,6 +71,16 @@ export const metadata: Metadata = {
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    // Pinterest（サイトの認証。RSS からのピン自動公開に必要）と Bing Webmaster Tools の確認コード。
+    // Netlify の環境変数に入れて再デプロイすれば <meta> が出る。未設定なら何も出さない
+    other: {
+      ...(process.env.NEXT_PUBLIC_PINTEREST_DOMAIN_VERIFY
+        ? { "p:domain_verify": process.env.NEXT_PUBLIC_PINTEREST_DOMAIN_VERIFY }
+        : {}),
+      ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+        ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+        : {}),
+    },
   },
 };
 

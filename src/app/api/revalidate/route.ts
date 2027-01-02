@@ -8,6 +8,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { notifyIndexNow } from "@/lib/indexnow";
 
 const SIGNATURE_HEADER = "x-microcms-signature";
 
@@ -82,6 +83,10 @@ export async function POST(request: Request) {
   for (const path of revalidated) {
     revalidatePath(path);
   }
+
+  // Bing などに更新を知らせる（sitemap.xml はページではないので送らない）。
+  // 削除のときも送ってよい: 404 を確かめて検索結果から外してくれる
+  await notifyIndexNow(revalidated.filter((path) => path.startsWith("/blog")));
 
   return NextResponse.json({ revalidated: true, paths: revalidated });
 }
